@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rentenrechner – Lernmodell zur gesetzlichen Rente</title>
+<meta name="description" content="Interaktives Lernmodell: Wie hängen Beitragssatz, Rentenniveau, Demografie, Rentenalter, Steuern und Kapitalrente zusammen?">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f5f1;
+    --surface-1: #ffffff;
+    --surface-2: #fbfaf7;
+    --line: #dedbd2;
+    --grid: #ecebe6;
+    --text-primary: #191919;
+    --text-secondary: #5f5f5f;
+    --accent: #2f5d8a;
+    --accent-soft: #e6eef6;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --node: #8a8f96;
+    --ref: #7a7a7a;
+    --warn-soft: #fff4dc;
+    --warn: #8a5a00;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121212;
+      --surface-1: #191919;
+      --surface-2: #1f1f1f;
+      --line: #333333;
+      --grid: #2a2a2a;
+      --text-primary: #efefef;
+      --text-secondary: #a3a3a3;
+      --accent: #7fb0e6;
+      --accent-soft: #1f2a36;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --series-4: #d28e05;
+      --node: #9aa0a6;
+      --ref: #9c9c9c;
+      --warn-soft: #2e2615;
+      --warn: #e0b45c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 10px; }
+  h3 { font-size: 1rem; margin: 16px 0 6px; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--text-secondary); max-width: 75ch; margin-bottom: 18px; }
+  .badge { display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 3px 8px; margin-bottom: 10px; }
+
+  .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 18px; background: var(--surface-1); }
+  .toggle button { font: inherit; font-weight: 600; border: 0; padding: 10px 18px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .toggle button[aria-pressed="true"] { color: #111; } }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+  .explain {
+    border: 2px dashed var(--accent); border-radius: var(--radius); padding: 18px; background: var(--surface-2);
+    position: sticky; top: 16px;
+  }
+  @media (max-width: 960px) { .explain { position: static; } }
+  .explain h2 { color: var(--accent); }
+  .explain ul { padding-left: 18px; margin: 0 0 10px; }
+  .explain li { margin-bottom: 4px; }
+  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--accent-soft);
+    border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; font-size: .9rem; overflow-x: auto; }
+  .small { font-size: .88rem; color: var(--text-secondary); }
+
+  .ctrl { margin-bottom: 16px; }
+  .ctrl label { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; margin-bottom: 4px; }
+  .ctrl output { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .ctrl .hint { font-size: .85rem; color: var(--text-secondary); margin-top: 2px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 0; }
+  .chip { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary);
+    border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .kpis { grid-template-columns: 1fr; } }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface-2); }
+  .kpi .k-label { font-size: .82rem; color: var(--text-secondary); }
+  .kpi .k-value { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi .k-sub { font-size: .82rem; color: var(--text-secondary); }
+  .hero { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .eq { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95rem; background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin-top: 10px; overflow-x: auto; }
+  .bar { height: 14px; border-radius: 4px; background: var(--grid); position: relative; margin: 6px 0 2px; overflow: hidden; }
+  .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); border-radius: 0 4px 4px 0; }
+  .bar i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text-primary); }
+
+  .chart-wrap { position: relative; margin-bottom: 18px; }
+  .chart-title { font-weight: 700; margin-bottom: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--text-secondary); margin-bottom: 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
+  .sw.dash { border-top-style: dashed; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--ref); }
+  svg.chart { width: 100%; height: auto; display: block; }
+  svg.chart text { fill: var(--text-secondary); font-size: 11px; font-family: inherit; }
+  @media (max-width: 640px) { svg.chart text { font-size: 17px; } }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; font-size: .82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 5; }
+  .tip b { font-variant-numeric: tabular-nums; }
+
+  .flow-wrap { position: relative; }
+  svg.flow { width: 100%; height: auto; display: block; }
+  svg.flow .rib { opacity: .55; transition: d .5s ease; }
+  svg.flow .rib:hover { opacity: .8; }
+  svg.flow .ghost { fill: none; stroke: var(--text-primary); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .55; transition: d .5s ease; pointer-events: none; }
+  svg.flow .nd { transition: d .5s ease; }
+  svg.flow text { font-family: inherit; fill: var(--text-primary); transition: transform .5s ease; }
+  svg.flow .lbl { font-size: 13px; font-weight: 700; }
+  svg.flow .val { font-size: 12px; fill: var(--text-secondary); }
+  svg.flow .dl { font-size: 12px; font-weight: 600; }
+  @media (max-width: 700px) { .flow-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; } svg.flow { min-width: 680px; } .flow-hint { display: block !important; } }
+  .flow-hint { display: none; font-size: .8rem; color: var(--text-secondary); margin-bottom: 4px; }
+  .flow-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--text-secondary); margin: 4px 0 6px; }
+  .flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sq { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .ghost-sw { width: 18px; height: 10px; border: 1.2px dashed var(--text-primary); border-radius: 2px; display: inline-block; opacity: .6; }
+  .mix { display: flex; height: 34px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 8px 0 6px; }
+  .mix div { height: 100%; position: relative; min-width: 2px; }
+  .mix-rows { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 12px; font-size: .9rem; align-items: center; }
+  .mix-rows .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mix-rows .who { color: var(--text-secondary); font-size: .85rem; }
+  @media (max-width: 640px) { .mix-rows { grid-template-columns: auto 1fr auto; } .mix-rows .ex { display: none; } }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+
+  .parties { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+  @media (max-width: 760px) { .parties { grid-template-columns: repeat(2, 1fr); } }
+  .pbtn { font: inherit; font-weight: 700; padding: 12px 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface-1); color: var(--text-primary); cursor: pointer; text-align: center; }
+  .pbtn small { display: block; font-weight: 400; font-size: .78rem; color: var(--text-secondary); }
+  .pbtn:hover, .pbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .scenarios { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .sbtn { font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  .sbtn:hover { border-color: var(--accent); }
+  .pnote { margin-top: 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: .92rem; display: none; }
+  .pnote a { color: var(--accent); }
+  .pnote .assume { color: var(--warn); font-weight: 600; }
+  .hidden { display: none !important; }
+  footer { margin-top: 24px; font-size: .85rem; color: var(--text-secondary); }
+  footer a { color: var(--accent); }
+  @media print { .toggle, .parties, .scenarios, .chips { display: none !important; } body { background: #fff; } .explain { position: static; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rentenrechner</h1>
+  <p class="lead">Wie hängen Beitragssatz, Rentenniveau, Demografie, Rentenalter, Steuern und eine Kapitalrente zusammen? Probieren Sie es aus und wechseln Sie zwischen einem vereinfachten und einem ausführlichen Modell.</p>
+  <div class="badge">Lernmodell – keine Prognose</div><br>
+
+  <div class="toggle" role="group" aria-label="Modell wählen">
+    <button id="btnSimple" aria-pressed="true">Vereinfachtes Modell</button>
+    <button id="btnDetail" aria-pressed="false">Ausführliches Modell</button>
+  </div>
+
+  <div class="layout">
+    <main>
+      <!-- ============ VEREINFACHT ============ -->
+      <section id="simple">
+        <div class="panel">
+          <h2>Ein Jahr, eine Gleichung</h2>
+          <div class="ctrl">
+            <label for="sR">Beitragszahler pro Rentner <output id="oR"></output></label>
+            <input type="range" id="sR" min="1" max="3" step="0.05" value="2.1">
+            <div class="chips">
+              <button class="chip" data-r="6">1960er: 6</button>
+              <button class="chip" data-r="2.1">heute: 2,1</button>
+              <button class="chip" data-r="1.5">2030 (IW-Prognose): 1,5</button>
+              <button class="chip" data-r="1.3">2050 (IW-Prognose): 1,3</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="sN">Rentenniveau <output id="oN"></output></label>
+            <input type="range" id="sN" min="40" max="55" step="0.5" value="48">
+            <div class="hint">Standardrente (45 Jahre Durchschnittslohn) im Verhältnis zum Durchschnittslohn.</div>
+          </div>
+          <div class="ctrl">
+            <label for="sS">Anteil, den Steuern übernehmen <output id="oS"></output></label>
+            <input type="range" id="sS" min="0" max="40" step="0.1" value="18.6">
+            <div class="hint">Startwert so gewählt, dass heute 18,6 % Beitrag herauskommen (siehe Erklärung).</div>
+          </div>
+          <div class="ctrl">
+            <label for="sA">Später in Rente (zusätzliche Jahre) <output id="oA"></output></label>
+            <input type="range" id="sA" min="0" max="3" step="0.25" value="0">
+            <div class="hint">Verbessert das Verhältnis: weniger Rentner, etwas mehr Beitragszahler. Wirksames Verhältnis: <b id="oReff"></b></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="small">Nötiger Beitragssatz</div>
+          <div class="hero" id="simpleB"></div>
+          <div class="bar" aria-hidden="true"><span id="simpleBar"></span><i id="simpleMark"></i></div>
+          <div class="small">Strich = heutiger Beitragssatz 18,6 %. Ohne Steueranteil wären es <b id="simpleNoTax"></b>.</div>
+          <div class="eq" id="simpleEq"></div>
+        </div>
+        <div class="panel">
+          <h2>Wer zahlt, wer bekommt?</h2>
+          
+          <div class="flow-legend">
+            <span><i class="sq" style="background:var(--series-1)"></i>Beschäftigte</span>
+            <span><i class="sq" style="background:var(--series-2)"></i>Arbeitgeber</span>
+            <span><i class="sq" style="background:var(--series-3)"></i>Steuerzahler (Bund)</span>
+            <span><i class="sq" style="background:var(--series-4)"></i>Kapitalfonds</span>
+            <span><i class="ghost-sw"></i>so ist es heute</span>
+          </div>
+          <div class="flow-hint">↔ Zum Ansehen seitlich wischen</div>
+          <div class="flow-wrap" id="fS">
+            <svg class="flow" viewBox="0 0 760 400" role="img" aria-label="Flussdiagramm: Zahlungen in die Rentenversicherung und an die Rentner"></svg>
+            <div class="tip"></div>
+          </div>
+          <p class="small" id="fSnote"></p>
+        </div>
+        <div class="panel">
+          <h2>Wer sind „die Steuerzahler“?</h2>
+          <p class="small">Steuerzahler sind keine eigene Gruppe. Es sind dieselben Menschen und Betriebe: Beschäftigte über die Lohnsteuer, Unternehmen über Gewinnsteuern, und alle, auch Rentner, über die Umsatzsteuer beim Einkaufen. So setzten sich die Steuereinnahmen 2025 zusammen (Bund, Länder und Gemeinden, insgesamt 989,8 Mrd. €):</p>
+          <div class="mix" id="tSBar" role="img" aria-label="Gestapelter Balken: Steuereinnahmen 2025 nach Steuerart"></div>
+          <div class="mix-rows" id="tSRows"></div>
+          <p class="small" id="tSNote" style="margin-top:8px"></p>
+        </div>
+      </section>
+
+      <!-- ============ AUSFÜHRLICH ============ -->
+      <section id="detail" class="hidden">
+        <div class="panel">
+          <h2>Stellschrauben 2026–2045</h2>
+          <div class="grid2">
+            <div class="ctrl">
+              <label for="dMode">Rentenniveau (Umlage)</label>
+              <select id="dMode">
+                <option value="law">nach geltendem Recht (sinkt nach 2031)</option>
+                <option value="fix">Haltelinie dauerhaft festlegen</option>
+              </select>
+            </div>
+            <div class="ctrl" id="dNWrap">
+              <label for="dN">Haltelinie <output id="odN"></output></label>
+              <input type="range" id="dN" min="44" max="55" step="0.5" value="48">
+              <div class="hint">Wird ab 2027 über vier Jahre erreicht.</div>
+            </div>
+            <div class="ctrl">
+              <label for="dA">Späterer Renteneintritt bis 2045 <output id="odA"></output></label>
+              <input type="range" id="dA" min="0" max="3" step="0.25" value="0">
+              <div class="hint">Steigt schrittweise ab 2028.</div>
+            </div>
+            <div class="ctrl">
+              <label for="dT">Zusätzliche Steuermittel <output id="odT"></output></label>
+              <input type="range" id="dT" min="0" max="4" step="0.25" value="0">
+              <div class="hint">In Beitragssatzpunkten, ab 2027. Senkt den Beitrag, belastet den Bundeshaushalt.</div>
+            </div>
+            <div class="ctrl">
+              <label for="dK">Kapitalrente: Beitrag <output id="odK"></output></label>
+              <input type="range" id="dK" min="0" max="3" step="0.25" value="0">
+              <div class="hint">Zusätzlich zum Umlagebeitrag, Einstieg 2028–2031.</div>
+            </div>
+            <div class="ctrl">
+              <label for="dRet">Kapitalrente: reale Rendite <output id="odRet"></output></label>
+              <input type="range" id="dRet" min="0" max="7" step="0.5" value="4">
+              <div class="hint">Annahme, nach Inflation. Kosten 0,1 % pro Jahr sind abgezogen.</div>
+            </div>
+            <div class="ctrl">
+              <label class="check"><input type="checkbox" id="dE"> Alle Erwerbstätigen zahlen ein (ab 2028)</label>
+              <div class="hint">Beamte, Selbstständige, Abgeordnete werden einbezogen.</div>
+            </div>
+            <div class="ctrl" id="dCWrap">
+              <label for="dC">Zusätzliche Beitragszahler <output id="odC"></output></label>
+              <input type="range" id="dC" min="2" max="15" step="1" value="8">
+              <div class="hint">Annahme. Ihre Rentenansprüche wachsen danach über 45 Jahre an. Für die Beamten unter ihnen zahlt der Staat als Arbeitgeber den Arbeitgeberanteil aus Steuern (Annahme: die Hälfte der Neuen sind Beamte).</div>
+            </div>
+            <div class="ctrl">
+              <label class="check"><input type="checkbox" id="dU"> Übergangsfaktor der Kommission</label>
+              <div class="hint">Neurentner bekommen nicht weniger als 48 %, bis die Kapitalrente das ausgleicht.</div>
+            </div>
+            <div class="ctrl">
+              <label for="dPay">Wer zahlt die Mehrkosten von Haltelinie und Übergangsfaktor?</label>
+              <select id="dPay">
+                <option value="steuer">Steuerzahler (wie im geltenden Recht)</option>
+                <option value="beitrag">Beitragszahler</option>
+              </select>
+            </div>
+          </div>
+          <div class="scenarios">
+            <button class="sbtn" id="resetLaw">Zurück auf geltendes Recht</button>
+          </div>
+        </div>
+
+
+        <div class="panel">
+          <h2>Wer zahlt, wer bekommt?</h2>
+          <div class="ctrl" style="max-width:420px">
+            <label for="dYear">Jahr <output id="odYear"></output></label>
+            <input type="range" id="dYear" min="2026" max="2045" step="1" value="2040">
+          </div>
+          <div class="flow-legend">
+            <span><i class="sq" style="background:var(--series-1)"></i>Beschäftigte</span>
+            <span><i class="sq" style="background:var(--series-2)"></i>Arbeitgeber</span>
+            <span><i class="sq" style="background:var(--series-3)"></i>Steuerzahler (Bund)</span>
+            <span><i class="sq" style="background:var(--series-4)"></i>Kapitalfonds</span>
+            <span><i class="ghost-sw"></i>geltendes Recht im selben Jahr</span>
+          </div>
+          <div class="flow-hint">↔ Zum Ansehen seitlich wischen</div>
+          <div class="flow-wrap" id="fD">
+            <svg class="flow" viewBox="0 0 760 400" role="img" aria-label="Flussdiagramm: Zahlungen in die Rentenversicherung und an die Rentner"></svg>
+            <div class="tip"></div>
+          </div>
+          <p class="small" id="fDnote"></p>
+        </div>
+        <div class="panel">
+          <h2>Wer sind „die Steuerzahler“?</h2>
+          <p class="small">Steuerzahler sind keine eigene Gruppe. Es sind dieselben Menschen und Betriebe: Beschäftigte über die Lohnsteuer, Unternehmen über Gewinnsteuern, und alle, auch Rentner, über die Umsatzsteuer beim Einkaufen. So setzten sich die Steuereinnahmen 2025 zusammen (Bund, Länder und Gemeinden, insgesamt 989,8 Mrd. €):</p>
+          <div class="mix" id="tDBar" role="img" aria-label="Gestapelter Balken: Steuereinnahmen 2025 nach Steuerart"></div>
+          <div class="mix-rows" id="tDRows"></div>
+          <p class="small" id="tDNote" style="margin-top:8px"></p>
+        </div>
+
+        <div class="panel">
+          <div class="kpis">
+            <div class="kpi"><div class="k-label">Beitrag 2040 (gesamt)</div><div class="k-value" id="k1"></div><div class="k-sub" id="k1s"></div></div>
+            <div class="kpi"><div class="k-label">Rentenniveau 2040 (Neurentner, gesamt)</div><div class="k-value" id="k2"></div><div class="k-sub" id="k2s"></div></div>
+            <div class="kpi"><div class="k-label">Zusätzliche Steuerkosten 2040</div><div class="k-value" id="k3"></div><div class="k-sub" id="k3s"></div></div>
+          </div>
+
+          <div class="chart-wrap" id="cB">
+            <div class="chart-title">Beitragssatz in % des Bruttolohns</div>
+            <div class="legend">
+              <span><i class="sw" style="border-color:var(--series-1)"></i>Umlagebeitrag</span>
+              <span id="lgB2"><i class="sw dash" style="border-color:var(--series-2)"></i>Gesamt inkl. Kapitalrente</span>
+              <span><i class="dot"></i>amtliche Werte (geltendes Recht)</span>
+            </div>
+            <svg class="chart" viewBox="0 0 640 250" role="img" aria-label="Liniendiagramm Beitragssatz 2026 bis 2045"></svg>
+            <div class="tip"></div>
+          </div>
+
+          <div class="chart-wrap" id="cN">
+            <div class="chart-title">Rentenniveau in % (vor Steuern)</div>
+            <div class="legend">
+              <span><i class="sw" style="border-color:var(--series-1)"></i>Umlagerente</span>
+              <span id="lgN2"><i class="sw dash" style="border-color:var(--series-2)"></i>Gesamt inkl. Kapitalrente (Neurentner)</span>
+              <span><i class="dot"></i>amtliche Werte (geltendes Recht)</span>
+            </div>
+            <svg class="chart" viewBox="0 0 640 250" role="img" aria-label="Liniendiagramm Rentenniveau 2026 bis 2045"></svg>
+            <div class="tip"></div>
+          </div>
+
+          <div class="chart-wrap" id="cT">
+            <div class="chart-title">Zusätzliche Steuerkosten gegenüber geltendem Recht, in Mrd. € pro Jahr (heutige Werte)</div>
+            <div class="legend"><span><i class="sw" style="border-color:var(--series-1)"></i>zusätzliche Bundesmittel</span></div>
+            <svg class="chart" viewBox="0 0 640 250" role="img" aria-label="Liniendiagramm zusätzliche Steuerkosten 2026 bis 2045"></svg>
+            <div class="tip"></div>
+            <p class="small" style="margin-top:4px">Zum Vergleich: Schon nach geltendem Recht zahlt der Bund 2026 rund 127,4 Mrd. € an die Rentenversicherung, knapp 29 % seiner Steuereinnahmen (Bundesrechnungshof). Diese Grundlast ist hier nicht eingerechnet, das Diagramm zeigt nur, was ein Vorschlag <b>zusätzlich</b> kostet.</p>
+          </div>
+
+          <details>
+            <summary><b>Werte als Tabelle</b></summary>
+            <div style="overflow-x:auto"><table id="tbl"></table></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- ============ PARTEIEN ============ -->
+      <section class="panel">
+        <h2>Vorschläge der Parteien einstellen</h2>
+        <p class="small">Stellt das ausführliche Modell so ein, wie es den Kernforderungen der jeweiligen Seite am nächsten kommt. Wo eine Partei keine Zahl nennt, ist der Wert <span style="color:var(--warn);font-weight:600">als Annahme markiert</span>. Reihenfolge: politisches Spektrum von links nach rechts.</p>
+        <div class="parties">
+          <button class="pbtn" data-p="linke">Die Linke<small>Niveau 53 %, alle zahlen ein</small></button>
+          <button class="pbtn" data-p="gruene">Grüne<small>48 % dauerhaft</small></button>
+          <button class="pbtn" data-p="regierung">CDU/CSU &amp; SPD<small>Regierung: Kommissionsmodell</small></button>
+          <button class="pbtn" data-p="afd">AfD<small>Rente mit 67, mehr Steuermittel</small></button>
+        </div>
+        <div class="pnote" id="pnote"></div>
+      </section>
+    </main>
+
+    <!-- ============ ERKLÄRBOX ============ -->
+    <aside class="explain" aria-live="polite">
+      <div id="exSimple">
+        <h2>So funktioniert das vereinfachte Modell</h2>
+        <p>Die gesetzliche Rente ist ein <b>Umlagesystem</b>: Was die Beschäftigten heute einzahlen, wird sofort an die heutigen Rentner ausgezahlt. Daraus folgt eine Gleichung:</p>
+        <div class="formula">Beitragssatz × Beitragszahler × Lohn<br>= Rentenniveau × Rentner × Lohn</div>
+        <p>Der Lohn steht auf beiden Seiten und kürzt sich heraus. Übrig bleibt:</p>
+        <div class="formula">Beitragssatz ≈ Rentenniveau × (1 − Steueranteil)<br>÷ Beitragszahler pro Rentner</div>
+        <h3>Was man daran sieht</h3>
+        <ul>
+          <li><b>Die Demografie entscheidet:</b> Sinkt die Zahl der Beitragszahler pro Rentner, muss der Beitrag steigen, das Niveau sinken oder der Staat mehr zuschießen.</li>
+          <li><b>Höhere Löhne helfen kaum direkt:</b> Die Renten wachsen mit den Löhnen mit.</li>
+          <li><b>Später in Rente</b> verbessert das Verhältnis von zwei Seiten: weniger Rentner, mehr Beitragszahler.</li>
+        </ul>
+        <h3>Das Flussdiagramm</h3>
+        <p>Jede Gruppe hat eine Farbe. Die Breite eines Pfeils zeigt, wie viel diese Gruppe einzahlt oder bekommt. Der gestrichelte Umriss zeigt den Stand heute. Ist der Pfeil dicker, zahlt die Gruppe mehr, ist er dünner, zahlt sie weniger. Die Rentner tragen ihre Last über ein niedrigeres Rentenniveau, die Beschäftigten zusätzlich über längeres Arbeiten.</p>
+        <p><b>Achtung beim Lesen:</b> Der Pfeil zu den Rentnern zeigt die Summe aller Renten. Gibt es mehr Rentner pro Beschäftigten, wird er dicker, auch wenn die einzelne Rente gleich bleibt.</p>
+        <h3>Was vereinfacht ist</h3>
+        <ul>
+          <li><b>Steueranteil:</b> Er ist so eingestellt, dass heute 18,6 % herauskommen. Der echte Bundeszuschuss ist anders berechnet, weil echte Renten im Schnitt niedriger sind als die Standardrente.</li>
+          <li><b>Später in Rente:</b> Angenommen sind 20,5 Jahre Rentenbezug (Wert für 2024), und die Hälfte der Betroffenen arbeitet im zusätzlichen Jahr tatsächlich.</li>
+          <li><b>Nicht enthalten:</b> Zeitverlauf, Rücklagen, Beschäftigung, Zuwanderung, Teilzeit, Kapitalrente.</li>
+        </ul>
+        <p class="small">Das Modell zeigt Richtungen und Größenordnungen, keine genauen Zukunftswerte.</p>
+      </div>
+
+      <div id="exDetail" class="hidden">
+        <h2>So funktioniert das ausführliche Modell</h2>
+        <p>Es rechnet <b>Jahr für Jahr von 2026 bis 2045</b> und ist an die amtlichen Vorausberechnungen angepasst: Bei „geltendem Recht“ trifft es die Werte der Bundesregierung und der Deutschen Rentenversicherung (graue Punkte).</p>
+        <div class="formula">Umlagebeitrag(t) = Rentenniveau(t) ÷ Verhältnis(t)<br>− zusätzliche Steuermittel</div>
+        <p>Das <b>Verhältnis(t)</b> wird aus den amtlichen Werten zurückgerechnet. Es enthält Demografie, Bundeszuschuss und Rücklage. Ab 2041 ist es fortgeschrieben (Annahme: −0,5 % pro Jahr).</p>
+        <h3>Was dazukommt</h3>
+        <ul>
+          <li><b>Rentenniveau:</b> geltendes Recht (bis 2031 48 %, dann sinkend auf 46,4 % im Jahr 2040) oder eine eigene Haltelinie.</li>
+          <li><b>Späterer Renteneintritt:</b> verändert das Verhältnis wie im vereinfachten Modell, aber schrittweise ab 2028.</li>
+          <li><b>Kapitalrente:</b> Ein Zusatzbeitrag wird angelegt (Rendite minus 0,1 % Kosten, Lohnwachstum 1 % als Annahme) und ab Rentenbeginn über 20,5 Jahre ausgezahlt. Der Kapitalanteil gilt für <b>Neurentner</b>.</li>
+          <li><b>Alle zahlen ein:</b> Zuerst gibt es mehr Beitragszahler. Deren eigene Rentenansprüche wachsen danach über 45 Jahre an.</li>
+          <li><b>Steuermittel</b> senken den Beitrag Punkt für Punkt, das Geld fehlt dann im Bundeshaushalt.</li>
+        </ul>
+        <h3>Das Flussdiagramm</h3>
+        <p>Links stehen die Zahlenden, in der Mitte Rentenkasse und Kapitalfonds, rechts die Rentner. Die Pfeilbreite entspricht Milliarden Euro pro Jahr. Der gestrichelte Umriss zeigt <b>geltendes Recht im selben Jahr</b>. Mit dem Jahresregler sieht man, wie sich die Lasten über die Zeit verschieben. In den Kapitalfonds fließt anfangs mehr hinein als heraus, weil dort angespart wird.</p>
+        <p><b>Achtung beim Lesen:</b> Der Pfeil zu den Rentnern zeigt die <b>Summe aller Renten</b>. Gehen Menschen später in Rente, wird er dünner, weil weniger Menschen gleichzeitig Rente beziehen. Die einzelne Rente sinkt dadurch nicht, sie steht beim Rentenniveau.</p>
+        <h3>Die Kosten für die Steuerzahler</h3>
+        <ul>
+          <li><b>Umrechnung:</b> Laut Rentenversicherung entspricht 1 Mrd. € Bundeszuschuss rund 0,05 Beitragssatzpunkten. Also ist 1 Punkt etwa 20 Mrd. € pro Jahr, in heutigen Werten.</li>
+          <li><b>Haltelinie:</b> Nach geltendem Recht erstattet der Bund ihre Mehrkosten aus Steuern. Mit dem Schalter „Wer zahlt?“ lässt sich das ändern.</li>
+          <li><b>Übergangsfaktor:</b> Laut Kommission ebenfalls aus Steuermitteln.</li>
+          <li><b>Alle zahlen ein:</b> Für neue Beamte zahlt der Staat als Arbeitgeber den halben Beitrag. Die Ersparnis bei den Pensionen kommt erst Jahrzehnte später und liegt außerhalb des Zeitraums.</li>
+          <li>Die Kennzahl „Beitrag + Steuer zusammen“ zeigt: Ein niedriger Beitrag ist oft nur eine Verschiebung der Kosten.</li>
+        </ul>
+        <h3>Was auch hier fehlt</h3>
+        <ul>
+          <li>Das echte Modell der Rentenversicherung mit Rentenformel, Nachhaltigkeitsfaktor, Rücklage, Konjunktur und Zuwanderung lässt sich auf einer Webseite nicht nachbauen.</li>
+          <li>Die Rentenkommission kommt mit eigenen Annahmen (z. B. Übergangsfaktor) auf ein Gesamtniveau von 50 % ab 2040. Dieses Modell kann davon abweichen.</li>
+          <li>Wer länger arbeitet, bekommt auch eine etwas höhere eigene Rente. Das ist nicht berücksichtigt.</li>
+        </ul>
+        <p class="small">Näher an der Realität als das vereinfachte Modell, aber weiterhin ein Lernmodell.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <p><b>Quellen der amtlichen Werte:</b> Rentenversicherungsbericht 2026 und 2025 der Bundesregierung (Beitragssatz 18,6 % bis 2027, 19,8 % im Jahr 2028), Frühjahrsfinanzschätzung 2026 der Deutschen Rentenversicherung (2040: Beitrag 21,1 %, Niveau 46,4 %; 2035: Niveau 46,8 %), Rentenpaket 2025 (Haltelinie 48 % bis 2031), Statista/IW (Beitragszahler pro Rentner), ifo Schnelldienst 3/2026 (Rentenbezugsdauer 20,5 Jahre), Bericht der Alterssicherungskommission 2026 (Kapitalrente 2 %, Kosten 0,1 %, Übergangsfaktor aus Steuermitteln), Deutsche Rentenversicherung 15.09.2026 (1 Mrd. € ≈ 0,05 Beitragspunkte), Gesetzentwurf Rentenpaket 2025 (Erstattung der Haltelinie aus Steuermitteln), Bundesrechnungshof laut cash.online Oktober 2026 (Bundesmittel 127,4 Mrd. € 2026, knapp 29 % der Bundessteuereinnahmen). BMF, Steuereinnahmen nach Steuergruppen IST 2025 (Stand 11.06.2026, ausgewertet bei experten.de). Stand: November 2026.</p>
+    <p>Lernmodell für den Unterricht. Es ersetzt keine Rentenberatung und keine amtliche Vorausberechnung.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v, d = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (v, d = 1) => fmt(v, d) + " %";
+
+  // ---------- Gemeinsame Annahmen ----------
+  const BEZUG = 20.5;      // Rentenbezugsdauer in Jahren (ifo 2026, Wert 2024)
+  const ARBEIT = 0.5;      // Anteil, der im zusätzlichen Jahr tatsächlich arbeitet (Annahme)
+  const R_RAW = 2.0;       // Kopfzahl-Verhältnis für den Renteneintrittseffekt (Annahme)
+
+  function ageFactor(a, rRaw) {
+    // Verhältnis-Verbesserung durch a Jahre späteren Renteneintritt
+    return (1 + a * ARBEIT / (BEZUG * rRaw)) / (1 - a / BEZUG);
+  }
+
+  // =====================================================
+  // Vereinfachtes Modell
+  // =====================================================
+  function updateSimple() {
+    const R = +$("sR").value, N = +$("sN").value, S = +$("sS").value / 100, A = +$("sA").value;
+    const Reff = R * ageFactor(A, R);
+    const B = N * (1 - S) / Reff;
+    const B0 = N / Reff;
+    $("oR").textContent = fmt(R, 2);
+    $("oN").textContent = pct(N);
+    $("oS").textContent = pct(S * 100);
+    $("oA").textContent = A === 0 ? "0 Jahre" : "+" + fmt(A, 2) + " Jahre";
+    $("oReff").textContent = fmt(Reff, 2);
+    $("simpleB").textContent = pct(B);
+    $("simpleNoTax").textContent = pct(B0);
+    const max = 40;
+    $("simpleBar").style.width = Math.min(100, B / max * 100) + "%";
+    $("simpleMark").style.left = (18.6 / max * 100) + "%";
+    $("simpleEq").textContent =
+      `${pct(N)} × (1 − ${pct(S * 100)}) ÷ ${fmt(Reff, 2)} = ${pct(B)}`;
+    flowSimple(R, N, S, Reff);
+    renderTaxMix("tS", null, "");
+  }
+  ["sR", "sN", "sS", "sA"].forEach(id => $(id).addEventListener("input", updateSimple));
+  document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
+    const r = +c.dataset.r;
+    if (r > +$("sR").max) $("sR").max = r;
+    $("sR").value = r;
+    updateSimple();
+  }));
+
+  // =====================================================
+  // Ausführliches Modell
+  // =====================================================
+  const Y0 = 2026, Y1 = 2045;
+  const YEARS = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => Y0 + i);
+
+  // Amtliche Ankerwerte (geltendes Recht)
+  const B_ANCH = [[2026, 18.6], [2027, 18.6], [2028, 19.8], [2029, 20.0], [2040, 21.1]];
+  const N_ANCH = [[2026, 48], [2031, 48], [2035, 46.8], [2040, 46.4]];
+  const B_DOTS = [[2026, 18.6], [2027, 18.6], [2028, 19.8], [2040, 21.1]];
+  const N_DOTS = [[2026, 48], [2031, 48], [2035, 46.8], [2040, 46.4]];
+
+  function interp(anch, t) {
+    if (t <= anch[0][0]) return anch[0][1];
+    for (let i = 1; i < anch.length; i++) {
+      const [x0, y0] = anch[i - 1], [x1, y1] = anch[i];
+      if (t <= x1) return y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+    }
+    return null;
+  }
+  function nLaw(t) { return t <= 2040 ? interp(N_ANCH, t) : 46.4 - 0.08 * (t - 2040); }
+  function bLaw(t) { return t <= 2040 ? interp(B_ANCH, t) : null; }
+  const R2040 = 46.4 / 21.1;
+  const LAW_P = { mode: "law", N: 48, A: 0, T: 0, K: 0, ret: 0.04, E: false, C: 0.08, U: false, pay: "steuer" };
+  const PUNKT_MRD = 20;   // DRV: 1 Mrd. € Bundeszuschuss ≈ 0,05 Beitragssatzpunkte → 1 Punkt ≈ 20 Mrd. € (heutige Werte)
+  function rIndex(t) { return t <= 2040 ? nLaw(t) / bLaw(t) : R2040 * Math.pow(0.995, t - 2040); }
+
+  function ramp(t, start, end) { return Math.max(0, Math.min(1, (t - start) / (end - start))); }
+
+  function annuity(i, D) { return Math.abs(i) < 1e-6 ? 1 / D : i / (1 - Math.pow(1 + i, -D)); }
+
+  function readDetail() {
+    return {
+      mode: $("dMode").value, N: +$("dN").value, A: +$("dA").value, T: +$("dT").value,
+      K: +$("dK").value, ret: +$("dRet").value / 100, E: $("dE").checked, C: +$("dC").value / 100,
+      U: $("dU").checked, pay: $("dPay").value
+    };
+  }
+
+  function simulate(p) {
+    const g = 0.01, cost = 0.001;
+    const i = p.ret - g - cost;
+    let cap = 0;
+    return YEARS.map(t => {
+      // Rentenniveau Umlage
+      let nU = nLaw(t);
+      if (p.mode === "fix") nU = t <= 2026 ? 48 : 48 + (p.N - 48) * ramp(t, 2026, 2030);
+      // Verhältnis
+      let R = rIndex(t);
+      const nL = nLaw(t);
+      const a = p.A * ramp(t, 2027, 2045);
+      R *= ageFactor(a, R_RAW);
+      if (p.E && t >= 2028) R *= (1 + p.C) / (1 + p.C * Math.min(1, (t - 2028) / 45));
+      // Grundkosten (Niveau nach geltendem Recht) und Mehrkosten einer höheren Haltelinie
+      const bBase = nL / R;
+      const bHalte = (nU - nL) / R;            // Mehr-(oder Minder-)kosten der Haltelinie in Beitragspunkten
+      // Kapitalrente
+      const k = p.K * (t < 2028 ? 0 : t >= 2031 ? 1 : (t - 2027) / 4);
+      cap = cap * (1 + i) + k / 100;
+      const nK = 100 * cap * annuity(i, BEZUG);
+      // Übergangsfaktor: Neurentner nicht unter 48 %, Anteil der Betroffenen wächst mit jedem Jahrgang
+      let nG = nU + nK, bUeb = 0;
+      if (p.U && t > 2031 && nG < 48) {
+        const share = Math.min(1, (t - 2031) / BEZUG);
+        bUeb = (48 - nG) / R * share;
+        nG = 48;
+      }
+      // Wer zahlt?
+      const extraTax = t >= 2027 ? p.T : 0;
+      let toTax = 0, toBeitrag = 0;
+      if (p.pay === "steuer") toTax += Math.max(0, bHalte) + bUeb; else toBeitrag += Math.max(0, bHalte) + bUeb;
+      toBeitrag += Math.min(0, bHalte);      // niedrigere Haltelinie entlastet den Beitrag
+      // Alle zahlen ein: Arbeitgeberanteil des Staates für neue Beamte (Annahme: Hälfte der Neuen)
+      let tBeamte = 0;
+      if (p.E && t >= 2028) tBeamte = 0.5 * (bBase + toBeitrag) * p.C * 0.5;
+      const bU = Math.max(0, bBase + toBeitrag - extraTax);
+      const taxPts = extraTax + toTax + tBeamte;
+      const kapPay = nK * Math.min(1, Math.max(0, (t - 2028) / BEZUG)) / R;   // grobe Schätzung der Auszahlungen
+      return { t, bU, bG: bU + k, k, nU, nG, tax: taxPts, taxMrd: taxPts * PUNKT_MRD, R, nK, kapPay, a };
+    });
+  }
+
+  // ---------- Diagramm ----------
+  const W = 640, H = 250, M = { l: 46, r: 112, t: 12, b: 30 };
+  function drawChart(wrapId, rows, keyA, keyB, dots, yMin, yMax, labA, labB, showB, step = 2, dec = 1) {
+    const wrap = $(wrapId), svg = wrap.querySelector("svg"), tip = wrap.querySelector(".tip");
+    const x = t => M.l + (t - Y0) / (Y1 - Y0) * (W - M.l - M.r);
+    const y = v => M.t + (1 - (v - yMin) / (yMax - yMin)) * (H - M.t - M.b);
+    let s = "";
+    for (let v = yMin; v <= yMax + 1e-9; v += step) {
+      s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>`;
+      s += `<text x="${M.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    }
+    for (let t = Y0; t <= Y1; t += 2) if ((t - Y0) % 4 === 0 || t === Y1) s += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+    const path = key => rows.map((r, i) => `${i ? "L" : "M"}${x(r.t).toFixed(1)},${y(Math.min(yMax, Math.max(yMin, r[key]))).toFixed(1)}`).join("");
+    if (showB) s += `<path d="${path(keyB)}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+    s += `<path d="${path(keyA)}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`;
+    dots.forEach(([t, v]) => { s += `<circle cx="${x(t)}" cy="${y(v)}" r="4" fill="var(--ref)" stroke="var(--surface-1)" stroke-width="2"/>`; });
+    // direkte Beschriftung am Ende
+    const last = rows[rows.length - 1];
+    let ya = y(last[keyA]), yb = y(last[keyB]);
+    if (showB && Math.abs(ya - yb) < 14) { if (ya < yb) { ya -= 7; yb += 7; } else { ya += 7; yb -= 7; } }
+    s += `<text x="${W - M.r + 6}" y="${ya + 4}" style="fill:var(--text-primary)">${labA === "Mrd. €" ? fmt(last[keyA], dec) + " Mrd. €" : labA + " " + fmt(last[keyA], dec)}</text>`;
+    if (showB) s += `<text x="${W - M.r + 6}" y="${yb + 4}" style="fill:var(--text-primary)">${labB} ${fmt(last[keyB])}</text>`;
+    s += `<line class="xh" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="2 3" visibility="hidden"/>`;
+    s += `<rect class="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/>`;
+    svg.innerHTML = s;
+
+    const hit = svg.querySelector(".hit"), xh = svg.querySelector(".xh");
+    const move = ev => {
+      const pt = svg.getBoundingClientRect();
+      const sx = (ev.clientX - pt.left) / pt.width * W;
+      const t = Math.round(Y0 + (sx - M.l) / (W - M.l - M.r) * (Y1 - Y0));
+      const r = rows.find(q => q.t === Math.max(Y0, Math.min(Y1, t)));
+      if (!r) return;
+      xh.setAttribute("x1", x(r.t)); xh.setAttribute("x2", x(r.t)); xh.setAttribute("visibility", "visible");
+      const dot = dots.find(d => d[0] === r.t);
+      tip.innerHTML = "";
+      const add = (lab, val) => { const d = document.createElement("div"); d.append(lab + ": "); const b = document.createElement("b"); b.textContent = val; d.append(b); tip.append(d); };
+      const h = document.createElement("div"); h.style.fontWeight = "700"; h.textContent = r.t; tip.append(h);
+      add(labA === "Mrd. €" ? "zusätzlich" : labA, labA === "Mrd. €" ? fmt(r[keyA], 0) + " Mrd. €" : pct(r[keyA]));
+      if (showB) add(labB, pct(r[keyB]));
+      if (dot) add("amtlich", pct(dot[1]));
+      tip.style.display = "block";
+      const px = x(r.t) / W * pt.width;
+      tip.style.left = Math.min(pt.width - tip.offsetWidth - 4, Math.max(4, px + 12)) + "px";
+      tip.style.top = (ev.clientY - pt.top - 20) + "px";
+    };
+    hit.addEventListener("pointermove", move);
+    hit.addEventListener("pointerleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
+  }
+
+  function updateDetail() {
+    const p = readDetail();
+    $("dNWrap").style.opacity = p.mode === "fix" ? 1 : .45;
+    $("dN").disabled = p.mode !== "fix";
+    $("dCWrap").style.opacity = p.E ? 1 : .45;
+    $("dC").disabled = !p.E;
+    $("odN").textContent = pct(p.N);
+    $("odA").textContent = p.A === 0 ? "0 Jahre" : "+" + fmt(p.A, 2) + " Jahre";
+    $("odT").textContent = fmt(p.T, 2) + " Punkte";
+    $("odK").textContent = pct(p.K, 2);
+    $("odRet").textContent = pct(p.ret * 100);
+    $("odC").textContent = "+" + Math.round(p.C * 100) + " %";
+
+    const rows = simulate(p);
+    flowDetail(rows, simulate(LAW_P));
+    const r40 = rows.find(r => r.t === 2040);
+    const hasK = p.K > 0;
+    $("k1").textContent = pct(r40.bG);
+    $("k1s").textContent = hasK ? `davon ${pct(r40.k, 2)} Kapitalrente · amtlich 21,1 %` : "amtlich (geltendes Recht): 21,1 %";
+    $("k2").textContent = pct(r40.nG);
+    $("k2s").textContent = hasK ? `davon Umlage ${pct(r40.nU)} · amtlich 46,4 %` : "amtlich (geltendes Recht): 46,4 %";
+    $("k3").textContent = fmt(r40.taxMrd, 0) + " Mrd. €";
+    $("k3s").textContent = `= ${fmt(r40.tax, 2)} Beitragspunkte · Beitrag + Steuer zusammen: ${fmt(r40.bG + r40.tax)} Punkte`;
+    $("lgB2").style.display = hasK ? "" : "none";
+    $("lgN2").style.display = hasK ? "" : "none";
+
+    drawChart("cB", rows, "bU", "bG", B_DOTS, 14, 28, "Umlage", "Gesamt", hasK);
+    drawChart("cN", rows, "nU", "nG", N_DOTS, 40, 56, "Umlage", "Gesamt", hasK);
+    const tMax = Math.max(40, Math.ceil(Math.max(...rows.map(r => r.taxMrd)) / 20) * 20);
+    drawChart("cT", rows, "taxMrd", "taxMrd", [], 0, tMax, "Mrd. €", "", false, tMax / 5, 0);
+
+    const tbl = $("tbl");
+    tbl.innerHTML = "";
+    const head = tbl.insertRow();
+    ["Jahr", "Umlagebeitrag", "Kapitalbeitrag", "Beitrag gesamt", "Niveau Umlage", "Niveau gesamt (Neurentner)", "Steuer-Punkte", "Steuern Mrd. €"].forEach(h => { const th = document.createElement("th"); th.textContent = h; head.append(th); });
+    rows.forEach(r => {
+      const tr = tbl.insertRow();
+      [String(r.t), pct(r.bU), pct(r.k, 2), pct(r.bG), pct(r.nU), pct(r.nG), fmt(r.tax, 2), fmt(r.taxMrd, 0)].forEach(v => { tr.insertCell().textContent = v; });
+    });
+  }
+  $("dYear").addEventListener("input", updateDetail);
+  ["dMode", "dN", "dA", "dT", "dK", "dRet", "dE", "dC", "dU", "dPay"].forEach(id => $(id).addEventListener("input", () => { clearParty(); updateDetail(); }));
+
+  function setDetail(v) {
+    $("dMode").value = v.mode; $("dN").value = v.N; $("dA").value = v.A; $("dT").value = v.T;
+    $("dK").value = v.K; $("dRet").value = v.ret; $("dE").checked = v.E; $("dC").value = v.C;
+    $("dU").checked = !!v.U; $("dPay").value = v.pay || "steuer";
+    updateDetail();
+  }
+  const LAW = { mode: "law", N: 48, A: 0, T: 0, K: 0, ret: 4, E: false, C: 8, U: false, pay: "steuer" };
+  $("resetLaw").addEventListener("click", () => { clearParty(); setDetail(LAW); });
+
+  // =====================================================
+  // Flussdiagramm
+  // =====================================================
+  const BUND_BASIS = 127.4 / PUNKT_MRD;   // heutiger Bundeszuschuss in Beitragspunkten (vereinfacht konstant)
+  const FW = 760, FH = 400, NW = 16, COLX = [170, 355, 505], GAP = 26, SCALE = 7.5;
+  const flowState = {};
+
+  function ribbon(sx, s0, s1, tx, t0, t1) {
+    const mx = (sx + tx) / 2;
+    return `M${sx},${s0} C${mx},${s0} ${mx},${t0} ${tx},${t0} L${tx},${t1} C${mx},${t1} ${mx},${s1} ${sx},${s1} Z`;
+  }
+  function ghostPath(sx, sc, tx, tc, w) {
+    const h = w / 2; return ribbon(sx, sc - h, sc + h, tx, tc - h, tc + h);
+  }
+  function setD(el, d) { el.style.d = `path("${d}")`; el.setAttribute("d", d); }
+
+  function drawFlow(wrapId, nodes, links, fmtV, fmtD) {
+    const wrap = $(wrapId), svg = wrap.querySelector("svg"), tip = wrap.querySelector(".tip");
+    const NS = "http://www.w3.org/2000/svg";
+    let st = flowState[wrapId];
+    if (!st) { st = flowState[wrapId] = { els: {} }; svg.innerHTML = ""; }
+    // Knotenwerte
+    nodes.forEach(n => {
+      const vin = links.filter(l => l.t === n.id).reduce((a, l) => a + l.v, 0);
+      const vout = links.filter(l => l.s === n.id).reduce((a, l) => a + l.v, 0);
+      n.v = Math.max(vin, vout); n.vin = vin; n.vout = vout;
+      const bin = links.filter(l => l.t === n.id).reduce((a, l) => a + l.base, 0);
+      const bout = links.filter(l => l.s === n.id).reduce((a, l) => a + l.base, 0);
+      n.base = Math.max(bin, bout);
+    });
+    // Layout je Spalte, vertikal zentriert
+    [0, 1, 2].forEach(c => {
+      const col = nodes.filter(n => n.col === c && (n.v > 0.01 || n.keep));
+      const total = col.reduce((a, n) => a + n.v * SCALE, 0) + GAP * (col.length - 1);
+      let y = Math.max(18, (FH - total) / 2);
+      col.forEach(n => { n.y = y; n.h = Math.max(2, n.v * SCALE); y += n.h + GAP; n.show = true; });
+      nodes.filter(n => n.col === c && !(n.v > 0.01 || n.keep)).forEach(n => { n.show = false; n.y = FH / 2; n.h = 0; });
+    });
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const outOff = {}, inOff = {};
+    const el = (key, tag, cls) => {
+      if (!st.els[key]) { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute("class", cls); st.els[key] = e; }
+      return st.els[key];
+    };
+    const ribG = el("gR", "g"), ghostG = el("gG", "g"), nodeG = el("gN", "g"), txtG = el("gT", "g");
+    [ribG, ghostG, nodeG, txtG].forEach(g => { if (!g.parentNode) svg.append(g); });
+
+    links.forEach(l => {
+      const s = byId[l.s], t = byId[l.t];
+      const w = l.v * SCALE;
+      const so = outOff[l.s] || 0, to = inOff[l.t] || 0;
+      outOff[l.s] = so + w; inOff[l.t] = to + w;
+      const sx = COLX[s.col] + NW, tx = COLX[t.col];
+      const d = w > 0.05 ? ribbon(sx, s.y + so, s.y + so + w, tx, t.y + to, t.y + to + w) : ribbon(sx, s.y + so, s.y + so, tx, t.y + to, t.y + to);
+      const r = el("r_" + l.id, "path", "rib");
+      r.setAttribute("fill", `var(${l.color})`);
+      setD(r, d);
+      if (!r.parentNode) ribG.append(r);
+      r.onpointermove = ev => {
+        const box = wrap.getBoundingClientRect();
+        tip.innerHTML = "";
+        const h = document.createElement("div"); h.style.fontWeight = "700"; h.textContent = l.name; tip.append(h);
+        const a = document.createElement("div"); a.append("jetzt: "); const b = document.createElement("b"); b.textContent = fmtV(l.v); a.append(b); tip.append(a);
+        const c = document.createElement("div"); c.textContent = "Vergleich: " + fmtV(l.base); tip.append(c);
+        tip.style.display = "block";
+        tip.style.left = Math.min(box.width - tip.offsetWidth - 4, ev.clientX - box.left + 12) + "px";
+        tip.style.top = (ev.clientY - box.top - 10) + "px";
+      };
+      r.onpointerleave = () => { tip.style.display = "none"; };
+      // gestrichelter Vergleich (gleiche Mittellinie)
+      const g = el("g_" + l.id, "path", "ghost");
+      const diff = Math.abs(l.v - l.base) > 0.04;
+      const wb = l.base * SCALE;
+      setD(g, ghostPath(sx, s.y + so + w / 2, tx, t.y + to + w / 2, (diff && wb > 0.3) ? wb : 0));
+      g.style.visibility = diff && wb > 0.3 ? "visible" : "hidden";
+      if (!g.parentNode) ghostG.append(g);
+    });
+
+    nodes.forEach(n => {
+      const r = el("n_" + n.id, "path", "nd");
+      r.setAttribute("fill", n.color ? `var(${n.color})` : "var(--node)");
+      const x = COLX[n.col];
+      setD(r, `M${x},${n.y} L${x + NW},${n.y} L${x + NW},${n.y + n.h} L${x},${n.y + n.h} Z`);
+      r.style.visibility = n.show ? "visible" : "hidden";
+      if (!r.parentNode) nodeG.append(r);
+      // Beschriftung
+      const right = n.col === 2, mid = n.col === 1;
+      const tx = right ? x + NW + 10 : mid ? x + NW / 2 : x - 10;
+      const anchor = right ? "start" : mid ? "middle" : "end";
+      const nLines = 3 + (n.extra ? 1 : 0) + (n.extra2 ? 1 : 0);
+      const firstMid = mid && nodes.filter(q => q.col === 1 && q.show)[0] === n;
+      const cy = mid ? (firstMid ? n.y - 36 : n.y + n.h + 16) : n.y + n.h / 2 - (nLines - 1) * 7.5;
+      const lines = [[n.label, "lbl"], [fmtV(n.v), "val"], [fmtD(n.v, n.base, n), "dl"], [n.extra || "", "dl"], [n.extra2 || "", "dl"]];
+      lines.forEach(([txt, cls], i) => {
+        const t = el(`t_${n.id}_${i}`, "text", cls);
+        t.setAttribute("x", 0); t.setAttribute("y", 0);
+        t.setAttribute("text-anchor", anchor);
+        t.style.transform = `translate(${tx}px, ${cy + i * 15 + (mid && i > 0 ? 0 : 0)}px)`;
+        t.textContent = txt || "";
+        t.style.visibility = n.show && txt ? "visible" : "hidden";
+        if (!t.parentNode) txtG.append(t);
+      });
+    });
+  }
+
+  const arrow = (v, b, unit, dec) => {
+    const d = v - b;
+    if (Math.abs(d) < Math.pow(10, -dec) / 2 || Math.abs(d) < 0.005) return "= wie Vergleich";
+    return (d > 0 ? "▲ +" : "▼ −") + fmt(Math.abs(d), dec) + unit;
+  };
+
+  function flowSimple(R, N, S, Reff) {
+    const B = N * (1 - S) / Reff, tax = N * S / Reff;
+    const B0 = 48 * (1 - 0.186) / 2.1, T0 = 48 * 0.186 / 2.1;
+    const A = +$("sA").value;
+    const nodes = [
+      { id: "be", label: "Beschäftigte", col: 0, color: "--series-1", extra: A > 0 ? `+${fmt(A, 2)} Jahre länger arbeiten` : "" },
+      { id: "ag", label: "Arbeitgeber", col: 0, color: "--series-2" },
+      { id: "st", label: "Steuerzahler (Bund)", col: 0, color: "--series-3" },
+      { id: "rv", label: "Rentenkasse", col: 1, keep: true },
+      { id: "re", label: "Rentner", col: 2, keep: true, extra: `Rentenniveau ${pct(N)}`, extra2: `(${arrow(N, 48, " Pkt.", 1).replace("wie Vergleich", "wie heute")})` }
+    ];
+    const links = [
+      { id: "be", s: "be", t: "rv", v: B / 2, base: B0 / 2, color: "--series-1", name: "Beschäftigte → Rentenkasse" },
+      { id: "ag", s: "ag", t: "rv", v: B / 2, base: B0 / 2, color: "--series-2", name: "Arbeitgeber → Rentenkasse" },
+      { id: "st", s: "st", t: "rv", v: tax, base: T0, color: "--series-3", name: "Bund (Steuern) → Rentenkasse" },
+      { id: "re", s: "rv", t: "re", v: B + tax, base: B0 + T0, color: "--node", name: "Rentenkasse → Rentner" }
+    ];
+    const fv = v => fmt(v) + " % der Lohnsumme";
+    drawFlow("fS", nodes, links, fv, (v, b) => arrow(v, b, " Pkt.", 1));
+    $("fSnote").textContent = "Breite der Pfeile = Anteil an der gesamten Lohnsumme. Gestrichelt: Stand heute. Ein Pfeil, der dicker wird als der gestrichelte Umriss, bedeutet mehr Belastung für diese Gruppe.";
+  }
+
+  function flowDetail(rows, base) {
+    const Y = +$("dYear").value;
+    $("odYear").textContent = Y;
+    const r = rows.find(q => q.t === Y), b = base.find(q => q.t === Y);
+    const m = v => v * PUNKT_MRD;
+    const nodes = [
+      { id: "be", label: "Beschäftigte", col: 0, color: "--series-1", extra: r.a > 0.01 ? `+${fmt(r.a, 1)} Jahre länger arbeiten` : "" },
+      { id: "ag", label: "Arbeitgeber", col: 0, color: "--series-2" },
+      { id: "st", label: "Steuerzahler (Bund)", col: 0, color: "--series-3" },
+      { id: "rv", label: "Rentenkasse", col: 1, keep: true },
+      { id: "kf", label: "Kapitalfonds", col: 1, color: "--series-4", extra: r.k > 0 ? "Rest wird angespart" : "" },
+      { id: "re", label: "Rentner", col: 2, keep: true, extra: `Niveau Neurentner ${pct(r.nG)}`, extra2: `(${arrow(r.nG, b.nG, " Pkt.", 1)})` }
+    ];
+    const links = [
+      { id: "be", s: "be", t: "rv", v: r.bU / 2, base: b.bU / 2, color: "--series-1", name: "Beschäftigte → Rentenkasse" },
+      { id: "bek", s: "be", t: "kf", v: r.k / 2, base: b.k / 2, color: "--series-1", name: "Beschäftigte → Kapitalfonds" },
+      { id: "ag", s: "ag", t: "rv", v: r.bU / 2, base: b.bU / 2, color: "--series-2", name: "Arbeitgeber → Rentenkasse" },
+      { id: "agk", s: "ag", t: "kf", v: r.k / 2, base: b.k / 2, color: "--series-2", name: "Arbeitgeber → Kapitalfonds" },
+      { id: "st", s: "st", t: "rv", v: BUND_BASIS + r.tax, base: BUND_BASIS + b.tax, color: "--series-3", name: "Bund (Steuern) → Rentenkasse" },
+      { id: "re", s: "rv", t: "re", v: r.bU + BUND_BASIS + r.tax, base: b.bU + BUND_BASIS + b.tax, color: "--node", name: "Rentenkasse → Rentner" },
+      { id: "kre", s: "kf", t: "re", v: r.kapPay, base: b.kapPay, color: "--series-4", name: "Kapitalfonds → Rentner (grob geschätzt)" }
+    ];
+    const fv = v => fmt(m(v), 0) + " Mrd. €";
+    drawFlow("fD", nodes, links, fv, (v, bb) => arrow(m(v), m(bb), " Mrd. €", 0));
+    renderTaxMix("tD", m(r.tax - b.tax), `Im Jahr ${Y}`);
+    $("fDnote").textContent = `Jahr ${Y}, in Mrd. € pro Jahr und heutigen Werten (1 Beitragspunkt ≈ 20 Mrd. €). Gestrichelt: geltendes Recht im selben Jahr. Der Bundeszuschuss nach geltendem Recht ist vereinfacht mit 127,4 Mrd. € konstant angesetzt. Die Auszahlungen aus dem Kapitalfonds sind grob geschätzt.`;
+  }
+
+  // =====================================================
+  // Zusammensetzung der Steuereinnahmen 2025 (BMF-Daten)
+  // =====================================================
+  const TAXMIX = [
+    { name: "Umsatzsteuer", pct: 31.3, who: "alle Verbraucher, auch Rentner und Kinder", color: "var(--series-3)" },
+    { name: "Lohnsteuer", pct: 26.5, who: "Beschäftigte (auch Beamte und Pensionäre)", color: "var(--series-1)" },
+    { name: "Gewinnsteuern", pct: 19.6, who: "Unternehmen und Selbstständige (Körperschaft-, Gewerbe-, veranlagte Einkommensteuer; Letztere zahlen auch viele Rentner)", color: "var(--series-2)" },
+    { name: "Sonstige", pct: 22.6, who: "u. a. Energie-, Tabak-, Abgeltung-, Grund- und Erbschaftsteuer", color: "var(--node)" }
+  ];
+  function renderTaxMix(pid, extraMrd, label) {
+    const bar = $(pid + "Bar"), rows = $(pid + "Rows");
+    bar.innerHTML = ""; rows.innerHTML = "";
+    TAXMIX.forEach(t => {
+      const d = document.createElement("div");
+      d.style.width = t.pct + "%"; d.style.background = t.color; d.title = `${t.name}: ${fmt(t.pct)} %`;
+      bar.append(d);
+      const sw = document.createElement("span"); sw.className = "sq"; sw.style.background = t.color;
+      const nm = document.createElement("div"); nm.innerHTML = ""; nm.append(sw, " ", t.name);
+      nm.style.fontWeight = "600";
+      const who = document.createElement("div"); who.className = "who"; who.textContent = t.who;
+      const pc = document.createElement("div"); pc.className = "num"; pc.textContent = pct(t.pct);
+      const ex = document.createElement("div"); ex.className = "num ex";
+      ex.textContent = extraMrd != null && Math.abs(extraMrd) >= 0.5 ? (extraMrd > 0 ? "+" : "−") + fmt(Math.abs(extraMrd) * t.pct / 100, 1) + " Mrd. €" : "";
+      rows.append(nm, who, pc, ex);
+    });
+    $(pid + "Note").textContent = extraMrd != null && Math.abs(extraMrd) >= 0.5
+      ? `${label}: ${extraMrd > 0 ? "zusätzlich" : "weniger"} ${fmt(Math.abs(extraMrd), 0)} Mrd. € aus Steuern. Die rechte Spalte zeigt, wie sich das verteilen würde, wenn der Bund es im heutigen Mix aufbringt (Annahme). Der Bund selbst lebt vor allem von Umsatz-, Lohn- und Energiesteuer, sein Mix weicht also etwas ab. Quelle: BMF, Steuereinnahmen nach Steuergruppen, IST 2025.`
+      : "Quelle: BMF, Steuereinnahmen nach Steuergruppen, IST 2025. Formal zahlen die Unternehmen die Gewinnsteuern. Wer sie wirtschaftlich trägt (Eigentümer, Beschäftigte über Löhne, Kunden über Preise), ist in der Forschung umstritten.";
+  }
+
+  // =====================================================
+  // Parteien
+  // =====================================================
+  const PARTIES = {
+    linke: {
+      v: { mode: "fix", N: 53, A: 0, T: 0, K: 0, ret: 4, E: true, C: 8, U: false, pay: "beitrag" },
+      html: `<b>Die Linke:</b> Rentenniveau dauerhaft mindestens 53 %, schrittweiser Umbau zur Erwerbstätigenversicherung, kein höheres Rentenalter, keine Kapitalrente
+        (<a href="https://dserver.bundestag.de/btd/21/031/2103115.pdf" target="_blank" rel="noopener">Antrag 21/3115</a>,
+        <a href="https://www.bundestag.de/dokumente/textarchiv/2026/kw26-de-aktuelle-stunde-rente-1191876" target="_blank" rel="noopener">Bundestag, 26.06.2026</a>).
+        Die Linke versteht die Rente als „maßgeblich beitragsfinanzierte“ Versicherung. Die Mehrkosten des höheren Niveaus gehen deshalb hier auf die Beiträge.
+        <br><span class="assume">Annahme:</span> 8 % zusätzliche Beitragszahler. Die Partei schlägt außerdem vor, die Arbeitgeber stärker zu beteiligen. Das verändert nur, wer den Beitrag zahlt, nicht seine Höhe, und ist hier nicht abgebildet.`
+    },
+    gruene: {
+      v: { mode: "fix", N: 48, A: 0, T: 0, K: 0, ret: 4, E: false, C: 8, U: false, pay: "steuer" },
+      html: `<b>Grüne:</b> Rentenniveau dauerhaft bei 48 % stabilisieren. Fraktionschefin Haßelmann nannte es einen Fehler, das nicht zu tun
+        (<a href="https://www.zdfheute.de/politik/deutschland/rente-kommission-reform-kritik-reaktionen-100.html" target="_blank" rel="noopener">ZDF, 21.06.2026</a>).
+        <br><span class="assume">Annahme:</span> Die Mehrkosten der Haltelinie trägt wie im geltenden Recht der Bund aus Steuermitteln. Keine Änderung beim Rentenalter, keine Kapitalrente. Die Grünen haben zur Kapitalrente bisher vor allem Fragen gestellt (<a href="https://www.bundestag.de/presse/hib/kurzmeldungen-1211790" target="_blank" rel="noopener">Kleine Anfrage</a>). Ein vollständiges, beziffertes Gegenmodell habe ich nicht gefunden.`
+    },
+    regierung: {
+      v: { mode: "law", N: 48, A: 1, T: 0, K: 2, ret: 4, E: false, C: 8, U: true, pay: "steuer" },
+      html: `<b>CDU/CSU &amp; SPD (Bundesregierung):</b> Umsetzung der Rentenkommission. Rentenalter an die Lebenserwartung koppeln (8 Monate pro gewonnenem Lebensjahr), „Rente mit 63“ abschaffen, Kapitalrente mit 2 % Zusatzbeitrag, Umlage-Niveau nach 2031 leicht sinkend
+        (<a href="https://www.bundesregierung.de/breg-de/aktuelles/faq-rentenreform-2444534" target="_blank" rel="noopener">Bundesregierung</a>).
+        Der Übergangsfaktor soll laut Kommission aus Steuermitteln bezahlt werden.
+        <br><span class="assume">Annahmen:</span> etwa +1 Jahr späterer Renteneintritt bis 2045, reale Rendite 4 %. Die Kommission rechnet mit eigenen Annahmen (u. a. einem steuerfinanzierten Übergangsfaktor) mit 50 % Gesamtniveau ab 2040. Teile der SPD sehen die Pläne kritisch.`
+    },
+    afd: {
+      v: { mode: "fix", N: 48, A: 0, T: 1.5, K: 0, ret: 4, E: false, C: 8, U: false, pay: "steuer" },
+      html: `<b>AfD:</b> keine Anhebung der Regelaltersgrenze über 67 (<a href="https://www.bundestag.de/presse/hib/kurzmeldungen-1115286" target="_blank" rel="noopener">Antrag 21/2165</a>). Leistungen ohne Beitragsdeckung soll der Bund aus Steuermitteln bezahlen (<a href="https://dserver.bundestag.de/btd/21/030/2103040.pdf" target="_blank" rel="noopener">Antrag 21/3040</a>).
+        <br><span class="assume">Annahmen:</span> zusätzliche Steuermittel von 1,5 Beitragssatzpunkten (die AfD nennt keine Zahl) und ein Rentenniveau, das bei 48 % gehalten wird, wobei die Mehrkosten ebenfalls aus Steuern kommen. Ihr Ziel von 70 % Nettoersatzquote über alle Säulen (gesetzliche, betriebliche und private Rente zusammen) lässt sich in diesem Modell nicht direkt abbilden. Die geforderte Einbeziehung der Abgeordneten ist zahlenmäßig sehr klein und nicht berücksichtigt.`
+    }
+  };
+  function clearParty() {
+    document.querySelectorAll(".pbtn").forEach(b => b.setAttribute("aria-pressed", "false"));
+    $("pnote").style.display = "none";
+  }
+  document.querySelectorAll(".pbtn").forEach(btn => btn.addEventListener("click", () => {
+    const p = PARTIES[btn.dataset.p];
+    setMode("detail");
+    setDetail(p.v);
+    document.querySelectorAll(".pbtn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    $("pnote").innerHTML = p.html + `<br><span class="small">Nur die Kernforderungen sind abgebildet. Die Parteien begründen ihre Vorschläge ausführlicher, als es ein Modell zeigen kann.</span>`;
+    $("pnote").style.display = "block";
+    $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
+  // =====================================================
+  // Moduswechsel
+  // =====================================================
+  function setMode(m) {
+    const d = m === "detail";
+    $("simple").classList.toggle("hidden", d);
+    $("detail").classList.toggle("hidden", !d);
+    $("exSimple").classList.toggle("hidden", d);
+    $("exDetail").classList.toggle("hidden", !d);
+    $("btnSimple").setAttribute("aria-pressed", String(!d));
+    $("btnDetail").setAttribute("aria-pressed", String(d));
+    if (d) updateDetail();
+  }
+  $("btnSimple").addEventListener("click", () => setMode("simple"));
+  $("btnDetail").addEventListener("click", () => setMode("detail"));
+
+  updateSimple();
+  updateDetail();
+})();
+</script>
+</body>
+</html>
